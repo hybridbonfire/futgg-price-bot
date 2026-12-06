@@ -1,0 +1,36 @@
+{
+  "name": "futgg-price-bot",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "demo": "node src/server.mjs --demo true",
+    "once": "node src/server.mjs --once true",
+    "doctor": "node tools/doctor.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "description": "Local dashboard that watches the FUT.GG momentum board and flags EA FC Ultimate Team cards priced below their recent sales.",
+  "license": "MIT",
+  "author": "Rubak Bhattacharyya",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hybridbonfire/futgg-price-bot.git"
+  },
+  "homepage": "https://github.com/hybridbonfire/futgg-price-bot#readme",
+  "bugs": {
+    "url": "https://github.com/hybridbonfire/futgg-price-bot/issues"
+  },
+  "keywords": [
+    "ea-fc",
+    "ultimate-team",
+    "fut",
+    "trading",
+    "dashboard",
+    "nodejs",
+    "zero-dependency"
+  ]
+}

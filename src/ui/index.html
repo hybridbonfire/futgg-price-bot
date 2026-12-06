@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FUT.GG Price Bot</title>
+    <script>
+      try {
+        const savedTheme = localStorage.getItem("futgg-price-bot:theme");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (error) {
+        console.warn("Theme preference could not be restored.", error);
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <!-- Top bar: what the bot is doing, and the three things you do most. -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <strong>FUT.GG Price Bot</strong>
+          <span class="status-pill" id="status-pill">Connecting</span>
+          <span class="status-pill tone-cool" id="demo-pill" title="Invented players and prices. Nothing is sent to FUT.GG." hidden>Demo data</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="countdown-pill" id="countdown-pill" title="Time until the next scan">--s</span>
+          <button type="button" class="button button-ghost" id="scan-now-button">Scan now</button>
+          <button type="button" class="button button-secondary" id="pause-button">Pause</button>
+          <button type="button" class="button button-primary" id="start-button">Start</button>
+          <button type="button" class="button button-secondary" popovertarget="settings-drawer">Settings</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <!-- One status card: state in a sentence, progress of the current scan, and a fix button only when something is wrong. -->
+      <section class="panel heartbeat-banner" id="heartbeat-banner" aria-live="polite">
+        <div class="heartbeat-copy">
+          <span class="heartbeat-dot" id="heartbeat-dot" aria-hidden="true"></span>
+          <div>
+            <h1 id="heartbeat-title">Waiting for the bot</h1>
+            <p class="heartbeat-note" id="heartbeat-note">The scanner will show its live status here.</p>
+          </div>
+        </div>
+
+        <div class="status-meta">
+          <span id="heartbeat-phase">Idle</span>
+          <span id="heartbeat-cycle">Cycle --</span>
+          <span id="heartbeat-refresh">Next refresh --</span>
+          <span class="heartbeat-insight-pill tone-muted" id="heartbeat-duration">Last scan --</span>
+          <span class="heartbeat-insight-pill tone-muted" id="heartbeat-completed">Completed --</span>
+          <span class="countdown-pill session-pill tone-muted" id="session-reminder-pill">7m timer idle</span>
+        </div>
+
+        <div class="scan-progress" id="tracked-terminal">
+          <div class="scan-progress-text">
+            <span id="tracked-terminal-command">Waiting for the first scan...</span>
+            <span id="tracked-terminal-summary"></span>
+          </div>
+          <div class="tracked-terminal-progress" aria-hidden="true">
+            <span id="tracked-terminal-progress-bar"></span>
+          </div>
+        </div>
+
+        <div class="heartbeat-health">
+          <span class="heartbeat-health-badge tone-muted" id="scanner-health-badge">Checking scanner</span>
+          <p class="heartbeat-health-note" id="scanner-health-note">The dashboard will watch for stalled scans here.</p>
+          <button type="button" class="button button-secondary heartbeat-fix-button" id="scanner-fix-button">Fix now</button>
+        </div>
+      </section>
+
+      <main class="content">
+        <section>
+          <div class="section-head">
+            <h2>Worth checking now</h2>
+            <span class="panel-note" id="live-note">Waiting for data...</span>
+          </div>
+          <div class="candidate-grid" id="candidate-grid"></div>
+        </section>
+
+        <!-- Secondary views share one panel. The radio buttons are the tabs; no script needed. -->
+        <section class="panel tabs">
+          <input type="radio" name="dashboard-view" id="view-scan" checked>
+          <input type="radio" name="dashboard-view" id="view-history">
+          <div class="tab-list">
+            <label for="view-scan">Latest scan</label>
+            <label for="view-history">Alert history</label>
+          </div>
+
+          <div class="tab-panel" data-view="scan">
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Card</th>
+                    <th>Momentum</th>
+                    <th>Tile</th>
+                    <th>Live</th>
+                    <th>Auction exit</th>
+                    <th>24h avg</th>
+                    <th>Net</th>
+                    <th>Wall</th>
+                    <th>Sales 60m</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="scan-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-view="history">
+            <div class="history-list" id="history-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Settings live in a drawer so the main page stays about cards. -->
+    <aside class="drawer" id="settings-drawer" popover aria-label="Settings">
+      <header class="drawer-head">
+        <h2>Settings</h2>
+        <button type="button" class="button button-ghost" popovertarget="settings-drawer" popovertargetaction="hide">Close</button>
+      </header>
+
+      <div class="drawer-body">
+        <section class="settings-group">
+          <h3>This browser</h3>
+          <label class="utility-toggle">
+            <input type="checkbox" id="theme-toggle" aria-label="Toggle dark mode">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-copy">
+              <strong>Dark mode</strong>
+            </span>
+          </label>
+          <label class="utility-toggle">
+            <input type="checkbox" id="notify-toggle" aria-label="Toggle desktop notifications">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-copy">
+              <strong>Desktop alerts</strong>
+              <small id="notification-status">Notifications are off.</small>
+            </span>
+          </label>
+          <label class="utility-toggle">
+            <input type="checkbox" id="sound-toggle" aria-label="Toggle alert sound">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-copy">
+              <strong>Alert sound</strong>
+              <small id="sound-status">Alert sound is on.</small>
+            </span>
+          </label>
+        </section>
+
+        <form id="settings-form" class="settings-grid">
+          <section class="settings-group">
+            <h3>Scanning</h3>
+            <div class="field-pair">
+              <label>
+                <span>Platform</span>
+                <select name="platform">
+                  <option value="ps5">PS5</option>
+                  <option value="xbox">Xbox</option>
+                  <option value="pc">PC</option>
+                </select>
+              </label>
+              <label>
+                <span>Refresh every (sec)</span>
+                <input type="number" name="pollSeconds" min="5" step="1">
+              </label>
+            </div>
+            <div class="field-pair">
+              <label>
+                <span>Cards to scan</span>
+                <input type="number" name="listSize" min="3" step="1">
+              </label>
+              <label>
+                <span>Cards to show</span>
+                <input type="number" name="topResults" min="1" step="1">
+              </label>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <h3>Which cards to scan</h3>
+            <label class="checkbox-row">
+              <input type="checkbox" name="onlySpecialCards">
+              <span>Only special cards</span>
+            </label>
+
+            <div class="field-pair">
+              <label>
+                <span>Min OVR</span>
+                <input type="number" name="minOverall" min="0" max="99" step="1">
+              </label>
+              <label>
+                <span>Max OVR</span>
+                <input type="number" name="maxOverall" min="0" max="99" step="1">
+              </label>
+            </div>
+
+            <div class="field-pair">
+              <label>
+                <span>Min price</span>
+                <input type="number" name="minPrice" min="0" step="250">
+              </label>
+              <label>
+                <span>Max price</span>
+                <input type="number" name="maxPrice" min="0" step="250">
+              </label>
+            </div>
+
+            <div class="position-filter">
+              <div class="position-filter-head">
+                <span>Positions</span>
+              </div>
+              <div class="position-chip-grid" id="position-chip-grid">
+                <button type="button" class="position-chip" data-position="LW">LW</button>
+                <button type="button" class="position-chip" data-position="ST">ST</button>
+                <button type="button" class="position-chip" data-position="RW">RW</button>
+                <button type="button" class="position-chip" data-position="LM">LM</button>
+                <button type="button" class="position-chip" data-position="CAM">CAM</button>
+                <button type="button" class="position-chip" data-position="RM">RM</button>
+                <button type="button" class="position-chip" data-position="LB">LB</button>
+                <button type="button" class="position-chip" data-position="CM">CM</button>
+                <button type="button" class="position-chip" data-position="RB">RB</button>
+                <button type="button" class="position-chip" data-position="CDM">CDM</button>
+                <button type="button" class="position-chip" data-position="CB">CB</button>
+                <button type="button" class="position-chip" data-position="GK">GK</button>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" name="onlyPrimaryPositions">
+              <span>Only primary positions</span>
+            </label>
+
+            <div class="field-span rarity-filter">
+              <span>Rarities</span>
+              <div class="dropdown-shell" id="rarity-dropdown">
+                <button type="button" class="dropdown-trigger" id="rarity-trigger" aria-expanded="false">
+                  <span id="rarity-trigger-label">Any rarity</span>
+                  <span class="dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="dropdown-panel" id="rarity-panel" hidden>
+                  <div class="dropdown-panel-head">
+                    <strong>Select rarities</strong>
+                    <button type="button" class="dropdown-clear" id="rarity-clear-button">Clear</button>
+                  </div>
+                  <div class="dropdown-option-list" id="rarity-option-list"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <h3>What counts as a buy</h3>
+            <div class="field-pair">
+              <label>
+                <span>Min edge (coins)</span>
+                <input type="number" name="minEdgeCoins" min="0" step="250">
+              </label>
+              <label>
+                <span>Min edge (0.05 = 5%)</span>
+                <input type="number" name="minEdgePercent" min="0.01" max="1" step="0.01">
+              </label>
+            </div>
+            <div class="field-pair">
+              <label>
+                <span>Min profit after tax</span>
+                <input type="number" name="minNetProfitCoins" min="0" step="250">
+              </label>
+              <label>
+                <span>Min sales, last hour</span>
+                <input type="number" name="minSalesLastHour" min="0" step="1">
+              </label>
+            </div>
+            <label>
+              <span>Max price age (sec)</span>
+              <input type="number" name="maxPriceAgeSeconds" min="60" step="30">
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" name="requireBelowRecentFloor">
+              <span>Live price must be below the recent-sales floor</span>
+            </label>
+
+            <details class="settings-advanced">
+              <summary>Advanced</summary>
+              <div class="field-pair">
+                <label>
+                  <span>Auction wall count</span>
+                  <input type="number" name="minAuctionWallCount" min="1" step="1">
+                </label>
+                <label>
+                  <span>Wall window (coins)</span>
+                  <input type="number" name="floorClusterWindowCoins" min="100" step="100">
+                </label>
+              </div>
+              <label>
+                <span>Low-sale outlier ratio</span>
+                <input type="number" name="lowOutlierRatio" min="0.4" max="0.99" step="0.01">
+              </label>
+            </details>
+          </section>
+
+          <div class="button-row">
+            <button type="submit" class="button button-primary">Save settings</button>
+            <p id="form-feedback" class="form-feedback">Settings load automatically from the server.</p>
+          </div>
+        </form>
+
+        <section class="settings-group danger-zone">
+          <h3>Stop the bot</h3>
+          <p>Ends the scanner and closes this dashboard's server. Start it again from the launcher.</p>
+          <button type="button" class="button button-danger" id="shutdown-button">Shut down</button>
+        </section>
+      </div>
+    </aside>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

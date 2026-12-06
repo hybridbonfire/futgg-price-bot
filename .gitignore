@@ -1,0 +1,11 @@
+# Dependencies (the project has none, but tools may create this)
+node_modules/
+
+# Run-time output: logs, monitor samples, local backups
+work/
+
+# Built helper binaries: build from tools/ instead of committing them
+*.exe
+
+.DS_Store
+Thumbs.db
