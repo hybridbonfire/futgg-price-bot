@@ -11,7 +11,7 @@ It never buys anything. It runs on your own machine with Node.js and nothing els
 
 ![The dashboard showing three buy candidates above the table of scanned cards](docs/images/dashboard-light.png)
 
-*Demo mode: every player and price in this picture is invented.*
+*The cards, tile prices and momentum come from the FUT.GG momentum board on 7 December 2026. The sales, auctions and buy verdicts are invented by demo mode, because FUT.GG refuses price data. `npm run demo` itself shows invented players.*
 
 > [!WARNING]
 > **Live scoring does not work today.** FUT.GG refuses sales and auction data to automated clients, and the bot does not work around that. Against the live site you get the momentum board and a "refused" message, with no buy candidates.
