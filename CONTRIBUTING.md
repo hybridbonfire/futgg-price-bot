@@ -46,6 +46,12 @@ The bot treats a refusal from FUT.GG as an answer. Pull requests that disguise t
 
 Adapters for a data source you are permitted to use are welcome.
 
-## Windows stop helper
+## Launchers
 
-`tools/StopFutggPriceBot.cs` is the source of an optional helper that asks the bot to shut down. Built binaries are not kept in the repository. Build it yourself with the C# compiler if you want it; the dashboard's **Shut down** button does the same job.
+The double-click launchers are `Start FUTGG Price Bot.cmd` and `Stop FUTGG Price Bot.cmd` for Windows, and the matching `.command` files for Mac and Linux. Keep each pair doing the same thing, and keep the `.command` files executable:
+
+```bash
+git update-index --chmod=+x "Start FUTGG Price Bot.command" "Stop FUTGG Price Bot.command"
+```
+
+The `launchers` CI job starts demo mode with each Start launcher, checks the dashboard answers, and stops it with the Stop launcher on Linux, Windows and macOS. Set `FUTGG_NO_BROWSER=1` to run a launcher without opening a browser.

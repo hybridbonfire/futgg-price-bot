@@ -18,9 +18,19 @@ It never buys anything. It runs on your own machine with Node.js and nothing els
 >
 > Demo mode shows the full dashboard. See [Price data is refused](#price-data-is-refused-by-futgg).
 
-## Try it in one minute
+## Install
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+The bot runs on Windows and macOS, and on Linux from a terminal. It needs [Node.js](https://nodejs.org) 20 or newer and nothing else.
+
+To install without a terminal, follow [Install on Windows or Mac](docs/install.md). You download a ZIP and double-click **Start FUTGG Price Bot** to open the dashboard.
+
+| | Windows | Mac |
+| --- | --- | --- |
+| Start | `Start FUTGG Price Bot.cmd` | `Start FUTGG Price Bot.command` |
+| Stop | `Stop FUTGG Price Bot.cmd` | `Stop FUTGG Price Bot.command` |
+| Demo mode | `"Start FUTGG Price Bot.cmd" demo` | `./"Start FUTGG Price Bot.command" demo` |
+
+## Try it in one minute from a terminal
 
 1. Get the code.
 
@@ -65,7 +75,7 @@ You should see a blue **Demo data** badge and three cards under "Worth checking 
 
 3. Open <http://127.0.0.1:4321>.
 
-On Windows you can double-click `Start FUTGG Price Bot.cmd` instead. It starts the bot and opens the dashboard.
+The Start launcher for your system does steps 2 and 3 for you.
 
 To stop the bot, open **Settings** and choose **Shut down**, or press `Ctrl+C`.
 
@@ -147,7 +157,8 @@ FUT.GG rebuilds its site for every yearly game, so the bot avoids fixed assumpti
 | `src/lib/demo-client.mjs` | The invented market behind demo mode |
 | `src/ui/` | The dashboard: one HTML file, one stylesheet, one script |
 | `test/` | Unit tests and property tests |
-| `tools/` | `doctor.mjs`, a state sampler, and the source of a Windows stop helper |
+| `Start FUTGG Price Bot.*`, `Stop FUTGG Price Bot.*` | Double-click launchers: `.cmd` for Windows, `.command` for Mac |
+| `tools/` | `doctor.mjs` and a state sampler |
 | `docs/` | How it works, configuration, invariants, images |
 
 ## Tests

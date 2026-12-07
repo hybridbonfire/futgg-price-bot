@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node: [20, 22, 24]
     steps:
       - uses: actions/checkout@v7
@@ -28,3 +28,54 @@ jobs:
       - run: npm test
         env:
           TZ: America/New_York
+
+  # Starts demo mode with the double-click launchers, checks the dashboard
+  # answers, then stops it with the matching Stop launcher.
+  launchers:
+    name: Launchers on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      FUTGG_NO_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Start, check and stop (Mac and Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          # Run directly, so a lost executable bit fails the job.
+          "./Start FUTGG Price Bot.command" demo > start.log 2>&1 &
+          launcher=$!
+          for _ in $(seq 1 30); do
+            curl -fsS --max-time 2 http://127.0.0.1:4321/api/state -o state.json && break
+            sleep 1
+          done
+          node -e 'const s = require("./state.json"); if (s.app.demo !== true) throw new Error("not in demo mode")'
+          "./Stop FUTGG Price Bot.command"
+          wait "$launcher"
+          cat start.log
+          ! curl -fsS --max-time 2 http://127.0.0.1:4321/api/state
+
+      - name: Start, check and stop (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $launcher = Start-Process -FilePath (Resolve-Path ".\Start FUTGG Price Bot.cmd") -ArgumentList demo -PassThru -RedirectStandardOutput start.log
+          $state = $null
+          for ($i = 0; $i -lt 30 -and -not $state; $i++) {
+            Start-Sleep 1
+            try { $state = Invoke-RestMethod http://127.0.0.1:4321/api/state -TimeoutSec 2 } catch {}
+          }
+          if ($state.app.demo -ne $true) { throw "Dashboard did not answer in demo mode" }
+          & ".\Stop FUTGG Price Bot.cmd"
+          if ($LASTEXITCODE -ne 0) { throw "Stop launcher failed" }
+          $launcher.WaitForExit(15000) | Out-Null
+          Get-Content start.log
+          if (-not $launcher.HasExited) { throw "Bot still running after stop" }
